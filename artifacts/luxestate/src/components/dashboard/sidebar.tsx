@@ -12,6 +12,12 @@ import {
   Sun,
   Moon,
   MessageSquare,
+  Brain,
+  Zap,
+  Users2,
+  ClipboardList,
+  FolderOpen,
+  CalendarDays,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -23,6 +29,12 @@ const navItems = [
   { href: "/dashboard/properties", label: "Properties", icon: Building2 },
   { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/dashboard/ai-intelligence", label: "AI Intelligence", icon: Brain },
+  { href: "/dashboard/automations", label: "Automations", icon: Zap },
+  { href: "/dashboard/team", label: "Team", icon: Users2 },
+  { href: "/dashboard/deals", label: "Deals", icon: ClipboardList },
+  { href: "/dashboard/documents", label: "Documents", icon: FolderOpen },
+  { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ]
 
@@ -46,7 +58,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
       transition={{ duration: 0.25, ease: "easeInOut" }}
       className="relative flex flex-col border-r border-sidebar-border bg-sidebar h-full overflow-hidden"
     >
-      <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
+      <div className="flex h-16 flex-shrink-0 items-center justify-between border-b border-sidebar-border px-4">
         <AnimatePresence>
           {!collapsed && (
             <motion.div
@@ -91,7 +103,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
         </Button>
       </div>
 
-      <nav className="flex-1 space-y-1 p-2 pt-4">
+      <nav className="flex-1 overflow-y-auto space-y-0.5 p-2 pt-3">
         {navItems.map((item) => {
           const active = isActive(item.href)
           return (
@@ -99,7 +111,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
               <motion.div
                 whileHover={{ x: collapsed ? 0 : 2 }}
                 className={cn(
-                  "relative flex h-10 items-center gap-3 rounded-xl px-3 transition-colors cursor-pointer",
+                  "relative flex h-9 items-center gap-3 rounded-xl px-3 transition-colors cursor-pointer",
                   active
                     ? "bg-sidebar-primary text-sidebar-primary-foreground"
                     : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -114,7 +126,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
                 )}
                 <item.icon
                   className={cn(
-                    "relative z-10 h-5 w-5 flex-shrink-0",
+                    "relative z-10 h-4 w-4 flex-shrink-0",
                     active ? "text-sidebar-primary-foreground" : ""
                   )}
                 />
@@ -137,7 +149,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border p-2">
+      <div className="flex-shrink-0 border-t border-sidebar-border p-2">
         <div className={cn("flex items-center gap-2", collapsed && "flex-col")}>
           <Button
             variant="ghost"
