@@ -12,6 +12,8 @@ export default function PropertiesPage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [propertyType, setPropertyType] = useState("All Types")
   const [priceRange, setPriceRange] = useState("Price: Any")
+  const [bedroomFilter, setBedroomFilter] = useState("Any")
+  const [availabilityFilter, setAvailabilityFilter] = useState("All")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
 
   return (
@@ -34,8 +36,8 @@ export default function PropertiesPage() {
         className="glass-card p-4"
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row">
-            <div className="relative flex-1">
+          <div className="flex flex-1 flex-wrap gap-3">
+            <div className="relative min-w-48 flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search properties..."
@@ -47,7 +49,7 @@ export default function PropertiesPage() {
             <select
               value={propertyType}
               onChange={(e) => setPropertyType(e.target.value)}
-              className={cn("w-full sm:w-44", surfaceSelectClass)}
+              className={cn("w-full sm:w-40", surfaceSelectClass)}
             >
               <option>All Types</option>
               <option>Penthouse</option>
@@ -58,16 +60,36 @@ export default function PropertiesPage() {
             <select
               value={priceRange}
               onChange={(e) => setPriceRange(e.target.value)}
-              className={cn("w-full sm:w-44", surfaceSelectClass)}
+              className={cn("w-full sm:w-40", surfaceSelectClass)}
             >
               <option>Price: Any</option>
               <option>$1M - $5M</option>
               <option>$5M - $10M</option>
               <option>$10M+</option>
             </select>
+            <select
+              value={bedroomFilter}
+              onChange={(e) => setBedroomFilter(e.target.value)}
+              className={cn("w-full sm:w-36", surfaceSelectClass)}
+            >
+              <option value="Any">Beds: Any</option>
+              <option value="4+">4+ Beds</option>
+              <option value="6+">6+ Beds</option>
+              <option value="7+">7+ Beds</option>
+            </select>
+            <select
+              value={availabilityFilter}
+              onChange={(e) => setAvailabilityFilter(e.target.value)}
+              className={cn("w-full sm:w-40", surfaceSelectClass)}
+            >
+              <option value="All">All Status</option>
+              <option value="Available">Available</option>
+              <option value="Under Offer">Under Offer</option>
+              <option value="Sold">Sold</option>
+            </select>
           </div>
 
-          <div className="flex items-center gap-1 rounded-xl border border-border/50 p-1">
+          <div className="flex items-center gap-1 rounded-xl border border-border/50 p-1 self-start sm:self-auto">
             <button
               onClick={() => setViewMode("grid")}
               className={cn(
@@ -103,6 +125,8 @@ export default function PropertiesPage() {
           searchQuery={searchQuery}
           propertyType={propertyType}
           priceRange={priceRange}
+          bedroomFilter={bedroomFilter}
+          availabilityFilter={availabilityFilter}
           viewMode={viewMode}
         />
       </motion.div>

@@ -9,6 +9,7 @@ import { DashboardLayout } from "@/pages/dashboard/layout"
 import OverviewPage from "@/pages/dashboard/overview"
 import LeadsPage from "@/pages/dashboard/leads"
 import PropertiesPage from "@/pages/dashboard/properties"
+import MessagesPage from "@/pages/dashboard/messages"
 import AnalyticsPage from "@/pages/dashboard/analytics"
 import SettingsPage from "@/pages/dashboard/settings"
 
@@ -21,6 +22,7 @@ function DashboardRoutes() {
         <Route path="/dashboard" component={OverviewPage} />
         <Route path="/dashboard/leads" component={LeadsPage} />
         <Route path="/dashboard/properties" component={PropertiesPage} />
+        <Route path="/dashboard/messages" component={MessagesPage} />
         <Route path="/dashboard/analytics" component={AnalyticsPage} />
         <Route path="/dashboard/settings" component={SettingsPage} />
         <Route component={NotFound} />

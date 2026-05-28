@@ -12,6 +12,13 @@ import {
   Sparkles,
   Clock3,
   CheckCircle2,
+  AlertTriangle,
+  Tag,
+  Bell,
+  Paperclip,
+  FileText,
+  FileImage,
+  File,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,12 +32,47 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 import { surfaceInputClass, surfaceSelectClass } from "@/lib/ui-classes"
-import { agents, pipelineOrder, priorityConfig, statusConfig } from "@/components/dashboard/leads-data"
+import {
+  agents,
+  availableTags,
+  pipelineOrder,
+  priorityConfig,
+  statusConfig,
+} from "@/components/dashboard/leads-data"
 import { Lead, LeadStatus } from "@/components/dashboard/leads-types"
 
 type LeadsTableProps = {
   leads: Lead[]
   setLeads: Dispatch<SetStateAction<Lead[]>>
+}
+
+type PanelTab = "notes" | "timeline" | "reminders" | "attachments"
+
+function ScoreBar({ score }: { score: number }) {
+  const color =
+    score >= 75
+      ? "bg-emerald-500"
+      : score >= 50
+        ? "bg-amber-500"
+        : "bg-red-500"
+  return (
+    <div className="flex items-center gap-2">
+      <div className="h-1.5 w-20 rounded-full bg-border/50">
+        <div
+          className={cn("h-full rounded-full transition-all", color)}
+          style={{ width: `${score}%` }}
+        />
+      </div>
+      <span className="text-xs font-medium text-muted-foreground">{score}</span>
+    </div>
+  )
+}
+
+function FileIcon({ type }: { type: Lead["attachments"][number]["type"] }) {
+  if (type === "pdf") return <FileText className="h-4 w-4 text-red-500" />
+  if (type === "img") return <FileImage className="h-4 w-4 text-blue-500" />
+  if (type === "doc") return <FileText className="h-4 w-4 text-blue-600" />
+  return <File className="h-4 w-4 text-muted-foreground" />
 }
 
 export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
@@ -40,6 +82,7 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
   const [sourceFilter, setSourceFilter] = useState<Lead["source"] | "all">("all")
   const [selectedLead, setSelectedLead] = useState<number | null>(null)
   const [newNote, setNewNote] = useState("")
+  const [panelTab, setPanelTab] = useState<PanelTab>("notes")
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 850)
@@ -64,14 +107,15 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
         lead.name.toLowerCase().includes(query) ||
         lead.property.toLowerCase().includes(query) ||
         lead.email.toLowerCase().includes(query) ||
-        lead.assignedTo.toLowerCase().includes(query)
+        lead.assignedTo.toLowerCase().includes(query) ||
+        lead.tags.some((t) => t.toLowerCase().includes(query))
       const matchesPipeline = pipelineFilter === "all" || lead.status === pipelineFilter
       const matchesSource = sourceFilter === "all" || lead.source === sourceFilter
       return matchesQuery && matchesPipeline && matchesSource
     })
   }, [leads, pipelineFilter, searchQuery, sourceFilter])
 
-  const activeLead = selectedLead ? leads.find((lead) => lead.id === selectedLead) ?? null : null
+  const activeLead = selectedLead ? (leads.find((lead) => lead.id === selectedLead) ?? null) : null
 
   const updateLeadStatus = (id: number, status: LeadStatus) => {
     setLeads((current) =>
@@ -97,6 +141,16 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
     setNewNote("")
   }
 
+  const toggleTag = (leadId: number, tag: string) => {
+    setLeads((current) =>
+      current.map((lead) => {
+        if (lead.id !== leadId) return lead
+        const has = lead.tags.includes(tag)
+        return { ...lead, tags: has ? lead.tags.filter((t) => t !== tag) : [...lead.tags, tag] }
+      })
+    )
+  }
+
   const openWhatsApp = (lead: Lead) => {
     const message = encodeURIComponent(
       `Hi ${lead.name}, just checking in regarding ${lead.property}.`
@@ -104,6 +158,13 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
     const phoneNumber = lead.whatsappNumber.replace(/\D/g, "")
     window.open(`https://wa.me/${phoneNumber}?text=${message}`, "_blank", "noopener,noreferrer")
   }
+
+  const panelTabs: { key: PanelTab; label: string; icon: React.ElementType }[] = [
+    { key: "notes", label: "Notes", icon: NotebookText },
+    { key: "timeline", label: "Timeline", icon: Clock3 },
+    { key: "reminders", label: "Reminders", icon: Bell },
+    { key: "attachments", label: "Attachments", icon: Paperclip },
+  ]
 
   return (
     <div className="glass-card p-6">
@@ -119,7 +180,7 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search name, property, assignee..."
+              placeholder="Search name, property, tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className={`w-full pl-9 sm:w-72 ${surfaceInputClass}`}
@@ -134,6 +195,8 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
             <option value="Website">Website</option>
             <option value="Referral">Referral</option>
             <option value="Social Media">Social Media</option>
+            <option value="Email">Email</option>
+            <option value="Cold Call">Cold Call</option>
           </select>
           <Button variant="outline" size="icon" className="border-border/50">
             <Filter className="h-4 w-4" />
@@ -201,6 +264,7 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
         </div>
       ) : (
         <>
+          {/* Desktop table */}
           <div className="hidden overflow-x-auto -mx-6 px-6 lg:block">
             <table className="w-full">
               <thead>
@@ -213,6 +277,9 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                   </th>
                   <th className="px-2 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Budget
+                  </th>
+                  <th className="px-2 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                    Score
                   </th>
                   <th className="px-2 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
                     Pipeline
@@ -251,18 +318,39 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                             {lead.avatar}
                           </div>
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-foreground">{lead.name}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate font-medium text-foreground">{lead.name}</p>
+                              {lead.duplicateOf && (
+                                <span title="Possible duplicate lead">
+                                  <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 text-amber-500" />
+                                </span>
+                              )}
+                            </div>
                             <p className="truncate text-sm text-muted-foreground">{lead.email}</p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              Phone: {lead.phone}
-                            </p>
-                            <div className="mt-1">
+                            <div className="mt-1 flex flex-wrap gap-1">
                               <Badge
                                 variant="outline"
                                 className={priorityConfig[lead.priority].className}
                               >
                                 {priorityConfig[lead.priority].label}
                               </Badge>
+                              {lead.tags.slice(0, 2).map((tag) => (
+                                <Badge
+                                  key={tag}
+                                  variant="outline"
+                                  className="border-border/50 bg-secondary/40 text-xs text-muted-foreground"
+                                >
+                                  {tag}
+                                </Badge>
+                              ))}
+                              {lead.tags.length > 2 && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-border/50 bg-secondary/40 text-xs text-muted-foreground"
+                                >
+                                  +{lead.tags.length - 2}
+                                </Badge>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -273,6 +361,9 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                       </td>
                       <td className="px-2 py-4">
                         <span className="font-semibold text-foreground">{lead.budget}</span>
+                      </td>
+                      <td className="px-2 py-4">
+                        <ScoreBar score={lead.score} />
                       </td>
                       <td className="px-2 py-4">
                         <select
@@ -359,6 +450,7 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
             </table>
           </div>
 
+          {/* Mobile cards */}
           <div className="space-y-3 lg:hidden">
             <AnimatePresence>
               {filteredLeads.map((lead, index) => (
@@ -381,8 +473,24 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                   >
                     <div className="mb-3 flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate font-medium text-foreground">{lead.name}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="truncate font-medium text-foreground">{lead.name}</p>
+                          {lead.duplicateOf && (
+                            <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0 text-amber-500" />
+                          )}
+                        </div>
                         <p className="truncate text-xs text-muted-foreground">{lead.email}</p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {lead.tags.slice(0, 2).map((tag) => (
+                            <Badge
+                              key={tag}
+                              variant="outline"
+                              className="border-border/50 bg-secondary/40 text-xs text-muted-foreground"
+                            >
+                              {tag}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
                       <Badge
                         variant="outline"
@@ -392,9 +500,12 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                       </Badge>
                     </div>
                     <p className="text-sm text-foreground">{lead.property}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {lead.budget} • {lead.assignedTo}
-                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <p className="text-xs text-muted-foreground">
+                        {lead.budget} • {lead.assignedTo}
+                      </p>
+                      <ScoreBar score={lead.score} />
+                    </div>
                   </button>
 
                   <div className="mt-3 flex items-center gap-2">
@@ -419,6 +530,7 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
         </>
       )}
 
+      {/* Expanded lead panel */}
       <AnimatePresence>
         {activeLead && (
           <motion.div
@@ -426,91 +538,279 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.2 }}
-            className="mt-6 grid gap-4 border-t border-border/50 pt-5 xl:grid-cols-2"
+            className="mt-6 border-t border-border/50 pt-5"
           >
-            <div className="rounded-xl border border-border/40 bg-secondary/20 p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <NotebookText className="h-4 w-4 text-primary" />
-                <h4 className="font-semibold text-foreground">Lead notes</h4>
+            {/* Duplicate warning */}
+            {activeLead.duplicateOf && (
+              <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-600">
+                <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                <span>
+                  Possible duplicate — this lead may overlap with lead #{activeLead.duplicateOf}.
+                  Review before assigning tasks.
+                </span>
               </div>
-              <div className="mb-4 rounded-md border border-border/40 bg-background/60 p-3 text-sm">
-                <p className="text-muted-foreground">Phone</p>
-                <p className="font-medium text-foreground">{activeLead.phone}</p>
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-muted-foreground">WhatsApp</p>
-                    <p className="font-medium text-foreground">{activeLead.whatsappNumber}</p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="gap-2"
-                    onClick={() => openWhatsApp(activeLead)}
-                  >
-                    <MessageCircle className="h-4 w-4 text-green-500" />
-                    Chat
-                  </Button>
-                </div>
-              </div>
-              <div className="mb-3 flex gap-2">
-                <Input
-                  value={newNote}
-                  onChange={(e) => setNewNote(e.target.value)}
-                  placeholder="Add contextual note for this lead..."
-                  className={surfaceInputClass}
-                />
-                <Button onClick={addLeadNote}>Add</Button>
-              </div>
-              <div className="space-y-2">
-                {activeLead.notes.map((note, idx) => (
-                  <div
-                    key={`${activeLead.id}-note-${idx}`}
-                    className="rounded-md border border-border/40 bg-background/60 p-3 text-sm text-foreground"
-                  >
-                    {note}
-                  </div>
-                ))}
-              </div>
+            )}
+
+            {/* Panel tabs */}
+            <div className="mb-4 flex gap-1 rounded-xl border border-border/40 bg-secondary/20 p-1">
+              {panelTabs.map(({ key, label, icon: Icon }) => (
+                <button
+                  key={key}
+                  onClick={() => setPanelTab(key)}
+                  className={cn(
+                    "flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors",
+                    panelTab === key
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
+                  {key === "attachments" && activeLead.attachments.length > 0 && (
+                    <span className="ml-0.5 rounded-full bg-primary/20 px-1.5 text-primary">
+                      {activeLead.attachments.length}
+                    </span>
+                  )}
+                  {key === "reminders" && activeLead.reminder && (
+                    <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
+                  )}
+                </button>
+              ))}
             </div>
 
-            <div className="rounded-xl border border-border/40 bg-secondary/20 p-4">
-              <div className="mb-3 flex items-center gap-2">
-                <Clock3 className="h-4 w-4 text-primary" />
-                <h4 className="font-semibold text-foreground">Activity timeline</h4>
-              </div>
-              <div className="space-y-3">
-                <div className="rounded-md border border-border/40 bg-background/60 p-3">
-                  <p className="mb-1 text-xs text-muted-foreground">Interested properties</p>
-                  <p className="text-sm text-foreground">
-                    {activeLead.interestedProperties.join(", ")}
-                  </p>
+            <div className="grid gap-4 xl:grid-cols-2">
+              {/* Left panel: contact info always shown */}
+              <div className="rounded-xl border border-border/40 bg-secondary/20 p-4">
+                <div className="mb-3 flex items-center gap-2">
+                  <NotebookText className="h-4 w-4 text-primary" />
+                  <h4 className="font-semibold text-foreground">Contact & Details</h4>
                 </div>
-                {activeLead.timeline.map((item) => (
-                  <div key={item.id} className="flex items-start gap-3">
-                    <span className="mt-1 rounded-full bg-primary/15 p-1 text-primary">
-                      <CheckCircle2 className="h-3 w-3" />
-                    </span>
+                <div className="mb-4 space-y-2 rounded-md border border-border/40 bg-background/60 p-3 text-sm">
+                  <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-foreground">{item.title}</p>
-                      <p className="text-xs text-muted-foreground">{item.time}</p>
+                      <p className="text-muted-foreground">Phone</p>
+                      <p className="font-medium text-foreground">{activeLead.phone}</p>
                     </div>
+                    <Button variant="outline" size="sm" className="gap-1.5">
+                      <Phone className="h-3.5 w-3.5" />
+                      Call
+                    </Button>
                   </div>
-                ))}
+                  <div className="flex items-center justify-between border-t border-border/40 pt-2">
+                    <div>
+                      <p className="text-muted-foreground">WhatsApp</p>
+                      <p className="font-medium text-foreground">{activeLead.whatsappNumber}</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => openWhatsApp(activeLead)}
+                    >
+                      <MessageCircle className="h-3.5 w-3.5 text-green-500" />
+                      Chat
+                    </Button>
+                  </div>
+                  <div className="border-t border-border/40 pt-2">
+                    <p className="mb-1 text-muted-foreground">Source</p>
+                    <Badge variant="outline" className="border-border/50">
+                      {activeLead.source}
+                    </Badge>
+                  </div>
+                </div>
+
+                {/* Tags editor */}
+                <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <Tag className="h-3.5 w-3.5 text-primary" />
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Tags
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableTags.map((tag) => {
+                      const active = activeLead.tags.includes(tag)
+                      return (
+                        <button
+                          key={tag}
+                          onClick={() => toggleTag(activeLead.id, tag)}
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+                            active
+                              ? "border-primary/40 bg-primary/15 text-primary"
+                              : "border-border/50 bg-secondary/30 text-muted-foreground hover:border-primary/30 hover:text-foreground"
+                          )}
+                        >
+                          {tag}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               </div>
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-border/40 pt-4">
-                <Button variant="outline" size="sm" className="gap-2">
-                  <UserPlus className="h-4 w-4" />
-                  Reassign
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                  onClick={() => openWhatsApp(activeLead)}
-                >
-                  <MessageCircle className="h-4 w-4 text-green-500" />
-                  WhatsApp quick action
-                </Button>
+
+              {/* Right panel: tab content */}
+              <div className="rounded-xl border border-border/40 bg-secondary/20 p-4">
+                {panelTab === "notes" && (
+                  <>
+                    <div className="mb-3 flex items-center gap-2">
+                      <NotebookText className="h-4 w-4 text-primary" />
+                      <h4 className="font-semibold text-foreground">Notes</h4>
+                    </div>
+                    <div className="mb-3 flex gap-2">
+                      <Input
+                        value={newNote}
+                        onChange={(e) => setNewNote(e.target.value)}
+                        onKeyDown={(e) => e.key === "Enter" && addLeadNote()}
+                        placeholder="Add a contextual note for this lead..."
+                        className={surfaceInputClass}
+                      />
+                      <Button onClick={addLeadNote} className="bg-primary hover:bg-primary/90">
+                        Add
+                      </Button>
+                    </div>
+                    <div className="space-y-2">
+                      {activeLead.notes.length === 0 ? (
+                        <p className="py-4 text-center text-sm text-muted-foreground">
+                          No notes yet — add one above.
+                        </p>
+                      ) : (
+                        activeLead.notes.map((note, idx) => (
+                          <div
+                            key={`${activeLead.id}-note-${idx}`}
+                            className="rounded-md border border-border/40 bg-background/60 p-3 text-sm text-foreground"
+                          >
+                            {note}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {panelTab === "timeline" && (
+                  <>
+                    <div className="mb-3 flex items-center gap-2">
+                      <Clock3 className="h-4 w-4 text-primary" />
+                      <h4 className="font-semibold text-foreground">Activity Timeline</h4>
+                    </div>
+                    <div className="space-y-3">
+                      <div className="rounded-md border border-border/40 bg-background/60 p-3">
+                        <p className="mb-1 text-xs text-muted-foreground">Interested properties</p>
+                        <p className="text-sm text-foreground">
+                          {activeLead.interestedProperties.join(", ")}
+                        </p>
+                      </div>
+                      {activeLead.timeline.map((item) => (
+                        <div key={item.id} className="flex items-start gap-3">
+                          <span className="mt-1 rounded-full bg-primary/15 p-1 text-primary">
+                            <CheckCircle2 className="h-3 w-3" />
+                          </span>
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{item.title}</p>
+                            <p className="text-xs text-muted-foreground">{item.time}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-border/40 pt-4">
+                      <Button variant="outline" size="sm" className="gap-2">
+                        <UserPlus className="h-4 w-4" />
+                        Reassign
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        onClick={() => openWhatsApp(activeLead)}
+                      >
+                        <MessageCircle className="h-4 w-4 text-green-500" />
+                        WhatsApp
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {panelTab === "reminders" && (
+                  <>
+                    <div className="mb-3 flex items-center gap-2">
+                      <Bell className="h-4 w-4 text-primary" />
+                      <h4 className="font-semibold text-foreground">Reminders</h4>
+                    </div>
+                    {activeLead.reminder ? (
+                      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+                        <div className="mb-1 flex items-center gap-2">
+                          <Bell className="h-4 w-4 text-primary" />
+                          <span className="text-sm font-semibold text-primary">
+                            {activeLead.reminder.date}
+                          </span>
+                        </div>
+                        <p className="text-sm text-foreground">{activeLead.reminder.note}</p>
+                        <div className="mt-3 flex gap-2">
+                          <Button variant="outline" size="sm">
+                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                            Mark done
+                          </Button>
+                          <Button variant="outline" size="sm">
+                            Snooze
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-xl border border-dashed border-border/60 py-8 text-center">
+                        <Bell className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+                        <p className="text-sm text-muted-foreground">No reminders set</p>
+                        <Button variant="outline" size="sm" className="mt-3">
+                          Add reminder
+                        </Button>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {panelTab === "attachments" && (
+                  <>
+                    <div className="mb-3 flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Paperclip className="h-4 w-4 text-primary" />
+                        <h4 className="font-semibold text-foreground">Attachments</h4>
+                      </div>
+                      <Button variant="outline" size="sm" className="gap-1.5">
+                        <Paperclip className="h-3.5 w-3.5" />
+                        Upload
+                      </Button>
+                    </div>
+                    {activeLead.attachments.length === 0 ? (
+                      <div className="rounded-xl border border-dashed border-border/60 py-8 text-center">
+                        <Paperclip className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+                        <p className="text-sm text-muted-foreground">No files attached</p>
+                        <Button variant="outline" size="sm" className="mt-3">
+                          Upload document
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {activeLead.attachments.map((file, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-3 rounded-lg border border-border/40 bg-background/60 p-3"
+                          >
+                            <FileIcon type={file.type} />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium text-foreground">
+                                {file.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">{file.size}</p>
+                            </div>
+                            <Button variant="ghost" size="sm" className="flex-shrink-0 text-xs">
+                              View
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </motion.div>

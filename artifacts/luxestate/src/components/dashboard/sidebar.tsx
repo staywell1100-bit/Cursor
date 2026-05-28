@@ -11,16 +11,17 @@ import {
   Bell,
   Sun,
   Moon,
+  MessageSquare,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useTheme } from "next-themes"
-import { useState } from "react"
 
 const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/leads", label: "Leads", icon: Users },
   { href: "/dashboard/properties", label: "Properties", icon: Building2 },
+  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ]
@@ -155,9 +156,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
           </Button>
           {!collapsed && (
             <div className="flex min-w-0 flex-1 flex-col pl-1">
-              <p className="truncate text-sm font-medium text-sidebar-foreground">
-                James Donovan
-              </p>
+              <p className="truncate text-sm font-medium text-sidebar-foreground">James Donovan</p>
               <p className="truncate text-xs text-muted-foreground">Senior Agent</p>
             </div>
           )}
