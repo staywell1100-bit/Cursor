@@ -1,9 +1,13 @@
 import { useState } from "react"
+import { useLocation } from "wouter"
 import { Sidebar } from "@/components/dashboard/sidebar"
 import { WhatsAppWidget } from "@/components/dashboard/whatsapp-widget"
 import { NotificationsPanel, type Notification } from "@/components/dashboard/notifications-panel"
 import { ReactNode } from "react"
 import { motion } from "framer-motion"
+import { Bell, Sun, Moon, Search } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { useTheme } from "next-themes"
 
 const SEED_NOTIFICATIONS: Notification[] = [
   {
@@ -99,6 +103,89 @@ const SEED_NOTIFICATIONS: Notification[] = [
   },
 ]
 
+const PAGE_TITLES: Record<string, string> = {
+  "/dashboard": "Overview",
+  "/dashboard/leads": "Leads",
+  "/dashboard/properties": "Properties",
+  "/dashboard/messages": "Messages",
+  "/dashboard/analytics": "Analytics",
+  "/dashboard/ai-intelligence": "AI Intelligence",
+  "/dashboard/automations": "Automations",
+  "/dashboard/team": "Team",
+  "/dashboard/deals": "Deals",
+  "/dashboard/documents": "Documents",
+  "/dashboard/calendar": "Calendar",
+  "/dashboard/settings": "Settings",
+}
+
+function getPageTitle(location: string): string {
+  if (PAGE_TITLES[location]) return PAGE_TITLES[location]
+  if (location.startsWith("/dashboard/leads/")) return "Lead Profile"
+  return "Dashboard"
+}
+
+function GlobalHeader({
+  unreadCount,
+  notifOpen,
+  onToggleNotif,
+}: {
+  unreadCount: number
+  notifOpen: boolean
+  onToggleNotif: () => void
+}) {
+  const [location] = useLocation()
+  const { theme, setTheme } = useTheme()
+  const title = getPageTitle(location)
+
+  return (
+    <header className="flex h-14 flex-shrink-0 items-center justify-between border-b border-border/40 bg-card/60 px-6 backdrop-blur-sm lg:px-8">
+      <div className="flex items-center gap-3">
+        <h1 className="text-base font-semibold text-foreground">{title}</h1>
+        <span className="hidden text-xs text-muted-foreground sm:block">
+          Wednesday, May 28, 2026
+        </span>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 text-muted-foreground hover:text-foreground"
+        >
+          <Search className="h-4 w-4" />
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-9 w-9 text-muted-foreground hover:text-foreground"
+          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        >
+          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onToggleNotif}
+          className="relative h-9 w-9 text-muted-foreground hover:text-foreground"
+        >
+          <Bell className="h-4 w-4" />
+          {unreadCount > 0 && (
+            <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground leading-none">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
+        </Button>
+
+        <div className="ml-2 flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary/80 to-accent/80 text-sm font-semibold text-primary-foreground">
+          JD
+        </div>
+      </div>
+    </header>
+  )
+}
+
 type DashboardLayoutProps = {
   children: ReactNode
 }
@@ -142,15 +229,22 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         onDismiss={handleDismiss}
         sidebarWidth={sidebarWidth}
       />
-      <motion.main
-        className="flex-1 overflow-y-auto"
-        animate={{ marginLeft: 0 }}
-        transition={{ duration: 0.25 }}
-      >
-        <div className="min-h-full p-6 lg:p-8">
-          {children}
-        </div>
-      </motion.main>
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <GlobalHeader
+          unreadCount={unreadCount}
+          notifOpen={notifOpen}
+          onToggleNotif={() => setNotifOpen((v) => !v)}
+        />
+        <motion.main
+          className="flex-1 overflow-y-auto"
+          animate={{ marginLeft: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          <div className="min-h-full p-6 lg:p-8">
+            {children}
+          </div>
+        </motion.main>
+      </div>
       <WhatsAppWidget />
     </div>
   )
