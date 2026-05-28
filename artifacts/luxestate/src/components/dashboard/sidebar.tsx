@@ -41,9 +41,12 @@ const navItems = [
 type SidebarProps = {
   collapsed: boolean
   setCollapsed: (v: boolean) => void
+  notifOpen: boolean
+  onToggleNotif: () => void
+  unreadCount: number
 }
 
-export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
+export function Sidebar({ collapsed, setCollapsed, notifOpen, onToggleNotif, unreadCount }: SidebarProps) {
   const [location] = useLocation()
   const { theme, setTheme } = useTheme()
 
@@ -154,9 +157,18 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
           <Button
             variant="ghost"
             size="icon"
-            className="h-9 w-9 text-sidebar-foreground hover:bg-sidebar-accent"
+            onClick={onToggleNotif}
+            className={cn(
+              "relative h-9 w-9 text-sidebar-foreground hover:bg-sidebar-accent",
+              notifOpen && "bg-sidebar-accent"
+            )}
           >
             <Bell className="h-4 w-4" />
+            {unreadCount > 0 && (
+              <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
           </Button>
           <Button
             variant="ghost"
