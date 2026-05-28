@@ -1,16 +1,27 @@
-import { motion } from "framer-motion"
+import { useState } from "react"
+import { motion, AnimatePresence } from "framer-motion"
 import { StatsCards } from "@/components/dashboard/stats-cards"
 import { QuickActions } from "@/components/dashboard/quick-actions"
 import { RecentActivity } from "@/components/dashboard/recent-activity"
 import { AnalyticsChart } from "@/components/dashboard/analytics-chart"
 import { PropertyShowcase } from "@/components/dashboard/property-showcase"
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
+import { AddLeadModal } from "@/components/dashboard/add-lead-modal"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Plus, Clock, TrendingUp, AlertCircle, CheckCircle2, User } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-const pendingFollowUps = [
+type FollowUp = {
+  id: number
+  lead: string
+  action: string
+  due: string
+  priority: "hot" | "warm" | "cold"
+  avatar: string
+}
+
+const initialFollowUps: FollowUp[] = [
   { id: 1, lead: "Sarah Mitchell", action: "Discuss HOA terms", due: "Today", priority: "hot", avatar: "SM" },
   { id: 2, lead: "Emily Rodriguez", action: "Schedule property viewing", due: "Tomorrow", priority: "hot", avatar: "ER" },
   { id: 3, lead: "Michael Chen", action: "Send updated comps", due: "May 30", priority: "warm", avatar: "MC" },
@@ -32,13 +43,30 @@ const teamPerformance = [
 ]
 
 export default function OverviewPage() {
+  const [showAddLead, setShowAddLead] = useState(false)
+  const [followUps, setFollowUps] = useState<FollowUp[]>(initialFollowUps)
+  const [doneFlash, setDoneFlash] = useState<number | null>(null)
+
+  const markFollowUpDone = (id: number) => {
+    setDoneFlash(id)
+    setTimeout(() => {
+      setFollowUps((prev) => prev.filter((f) => f.id !== id))
+      setDoneFlash(null)
+    }, 600)
+  }
+
+  const todayCount = followUps.filter((f) => f.due === "Today").length
+
   return (
     <div className="space-y-6">
       <DashboardPageHeader
         title="Dashboard Overview"
         description="Welcome back, James. Here's what's happening today."
         actions={
-          <Button className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25">
+          <Button
+            onClick={() => setShowAddLead(true)}
+            className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25"
+          >
             <Plus className="h-4 w-4" />
             Add Lead
           </Button>
@@ -51,7 +79,7 @@ export default function OverviewPage() {
         <div className="lg:col-span-2">
           <AnalyticsChart />
         </div>
-        <QuickActions />
+        <QuickActions onLeadAdded={() => {}} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -83,48 +111,75 @@ export default function OverviewPage() {
               </h3>
               <p className="text-sm text-muted-foreground">Actions due this week</p>
             </div>
-            <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
-              <AlertCircle className="mr-1 h-3 w-3" />
-              {pendingFollowUps.filter((f) => f.due === "Today").length} today
-            </Badge>
+            {todayCount > 0 && (
+              <Badge variant="outline" className="bg-red-500/10 text-red-500 border-red-500/20">
+                <AlertCircle className="mr-1 h-3 w-3" />
+                {todayCount} today
+              </Badge>
+            )}
           </div>
-          <div className="space-y-3">
-            {pendingFollowUps.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 rounded-xl border border-border/40 bg-secondary/20 p-3"
-              >
-                <div className="relative flex-shrink-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary/80 to-accent/80 text-xs font-semibold text-primary-foreground">
-                    {item.avatar}
-                  </div>
-                  <span
-                    className={cn(
-                      "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card",
-                      priorityDot[item.priority]
-                    )}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-foreground">{item.lead}</p>
-                  <p className="truncate text-xs text-muted-foreground">{item.action}</p>
-                </div>
-                <div className="flex flex-shrink-0 flex-col items-end gap-1">
-                  <span
-                    className={cn(
-                      "text-xs font-medium",
-                      item.due === "Today" ? "text-red-500" : "text-muted-foreground"
-                    )}
+
+          <div className="space-y-3 min-h-[60px]">
+            <AnimatePresence>
+              {followUps.length === 0 ? (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex flex-col items-center gap-2 py-6 text-center"
+                >
+                  <CheckCircle2 className="h-8 w-8 text-emerald-500" />
+                  <p className="text-sm font-medium text-foreground">All caught up!</p>
+                  <p className="text-xs text-muted-foreground">No pending follow-ups</p>
+                </motion.div>
+              ) : (
+                followUps.map((item) => (
+                  <motion.div
+                    key={item.id}
+                    layout
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: doneFlash === item.id ? 0.4 : 1, x: 0 }}
+                    exit={{ opacity: 0, x: 40, height: 0, marginBottom: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="flex items-center gap-3 rounded-xl border border-border/40 bg-secondary/20 p-3"
                   >
-                    {item.due}
-                  </span>
-                  <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-                    <CheckCircle2 className="mr-1 h-3 w-3" />
-                    Done
-                  </Button>
-                </div>
-              </div>
-            ))}
+                    <div className="relative flex-shrink-0">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary/80 to-accent/80 text-xs font-semibold text-primary-foreground">
+                        {item.avatar}
+                      </div>
+                      <span
+                        className={cn(
+                          "absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card",
+                          priorityDot[item.priority]
+                        )}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-foreground">{item.lead}</p>
+                      <p className="truncate text-xs text-muted-foreground">{item.action}</p>
+                    </div>
+                    <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                      <span
+                        className={cn(
+                          "text-xs font-medium",
+                          item.due === "Today" ? "text-red-500" : "text-muted-foreground"
+                        )}
+                      >
+                        {item.due}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => markFollowUpDone(item.id)}
+                        className="h-6 px-2 text-xs text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600"
+                      >
+                        <CheckCircle2 className="mr-1 h-3 w-3" />
+                        Done
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))
+              )}
+            </AnimatePresence>
           </div>
         </motion.div>
 
@@ -145,21 +200,11 @@ export default function OverviewPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border/50">
-                  <th className="pb-2 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Agent
-                  </th>
-                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Leads
-                  </th>
-                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Deals
-                  </th>
-                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Revenue
-                  </th>
-                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    Rate
-                  </th>
+                  <th className="pb-2 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">Agent</th>
+                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Leads</th>
+                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Deals</th>
+                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Revenue</th>
+                  <th className="pb-2 text-right text-xs font-medium uppercase tracking-wider text-muted-foreground">Rate</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/30">
@@ -168,10 +213,7 @@ export default function OverviewPage() {
                     <td className="py-3">
                       <div className="flex items-center gap-2">
                         <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/50 to-accent/50 text-xs font-semibold text-primary-foreground">
-                          {agent.name
-                            .split(" ")
-                            .map((n) => n[0])
-                            .join("")}
+                          {agent.name.split(" ").map((n) => n[0]).join("")}
                         </div>
                         <span className="truncate font-medium text-foreground">{agent.name}</span>
                       </div>
@@ -180,15 +222,8 @@ export default function OverviewPage() {
                     <td className="py-3 text-right font-medium text-foreground">{agent.deals}</td>
                     <td className="py-3 text-right font-semibold text-foreground">{agent.revenue}</td>
                     <td className="py-3 text-right">
-                      <span
-                        className={cn(
-                          "font-semibold",
-                          agent.trend === "up" ? "text-emerald-500" : "text-red-500"
-                        )}
-                      >
-                        {agent.trend === "up" ? (
-                          <TrendingUp className="inline h-3.5 w-3.5 mr-0.5" />
-                        ) : null}
+                      <span className={cn("font-semibold", agent.trend === "up" ? "text-emerald-500" : "text-red-500")}>
+                        {agent.trend === "up" ? <TrendingUp className="inline h-3.5 w-3.5 mr-0.5" /> : null}
                         {agent.rate}
                       </span>
                     </td>
@@ -199,6 +234,11 @@ export default function OverviewPage() {
           </div>
         </motion.div>
       </div>
+
+      <AddLeadModal
+        open={showAddLead}
+        onClose={() => setShowAddLead(false)}
+      />
     </div>
   )
 }

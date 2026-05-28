@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { DashboardPageHeader } from "@/components/dashboard/page-header"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import {
   Plus,
   DollarSign,
@@ -17,6 +18,8 @@ import {
   ChevronDown,
   ChevronUp,
   MoreHorizontal,
+  ArrowRight,
+  XCircle,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
@@ -25,6 +28,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { surfaceInputClass, surfaceSelectClass } from "@/lib/ui-classes"
 
 type DealStage = "contract_sent" | "under_review" | "signed" | "due_diligence" | "closed_won" | "closed_lost"
 
@@ -52,17 +56,28 @@ type Deal = {
 }
 
 const stageConfig: Record<DealStage, { label: string; color: string; bg: string; order: number }> = {
-  contract_sent: { label: "Contract Sent", color: "text-blue-500", bg: "bg-blue-500/10 border-blue-500/20", order: 1 },
-  under_review: { label: "Under Review", color: "text-amber-500", bg: "bg-amber-500/10 border-amber-500/20", order: 2 },
-  signed: { label: "Signed", color: "text-purple-500", bg: "bg-purple-500/10 border-purple-500/20", order: 3 },
-  due_diligence: { label: "Due Diligence", color: "text-orange-500", bg: "bg-orange-500/10 border-orange-500/20", order: 4 },
-  closed_won: { label: "Closed — Won", color: "text-emerald-500", bg: "bg-emerald-500/10 border-emerald-500/20", order: 5 },
-  closed_lost: { label: "Closed — Lost", color: "text-red-500", bg: "bg-red-500/10 border-red-500/20", order: 6 },
+  contract_sent:  { label: "Contract Sent",    color: "text-blue-500",    bg: "bg-blue-500/10 border-blue-500/20",    order: 1 },
+  under_review:   { label: "Under Review",     color: "text-amber-500",   bg: "bg-amber-500/10 border-amber-500/20",  order: 2 },
+  signed:         { label: "Signed",           color: "text-purple-500",  bg: "bg-purple-500/10 border-purple-500/20", order: 3 },
+  due_diligence:  { label: "Due Diligence",    color: "text-orange-500",  bg: "bg-orange-500/10 border-orange-500/20", order: 4 },
+  closed_won:     { label: "Closed — Won",     color: "text-emerald-500", bg: "bg-emerald-500/10 border-emerald-500/20", order: 5 },
+  closed_lost:    { label: "Closed — Lost",    color: "text-red-500",     bg: "bg-red-500/10 border-red-500/20",      order: 6 },
 }
 
 const pipelineStages: DealStage[] = ["contract_sent", "under_review", "signed", "due_diligence", "closed_won"]
 
-const deals: Deal[] = [
+const stageProgressMap: Record<DealStage, number> = {
+  contract_sent: 10,
+  under_review:  30,
+  signed:        50,
+  due_diligence: 70,
+  closed_won:    100,
+  closed_lost:   0,
+}
+
+const stageOrder: DealStage[] = ["contract_sent", "under_review", "signed", "due_diligence", "closed_won"]
+
+const initialDeals: Deal[] = [
   {
     id: 1,
     property: "Malibu Beach House",
@@ -170,14 +185,133 @@ const fmt = (n: number) =>
     ? `$${(n / 1_000_000).toFixed(1)}M`
     : `$${(n / 1_000).toFixed(0)}K`
 
-export default function DealsPage() {
-  const [stageFilter, setStageFilter] = useState<DealStage | "all">("all")
-  const [expandedId, setExpandedId] = useState<number | null>(deals[1].id)
+const agentOptions = ["James Donovan", "Sarah Mitchell", "Michael Chen", "Emily Rodriguez"]
+const propertyOptions = ["Manhattan Penthouse", "Beverly Hills Estate", "Miami Beach Condo", "Malibu Beach House", "San Francisco Loft", "Dubai Marina Villa"]
 
-  const filtered = stageFilter === "all" ? deals : deals.filter((d) => d.stage === stageFilter)
+const today = "May 28"
+
+export default function DealsPage() {
+  const [deals, setDeals] = useState<Deal[]>(initialDeals)
+  const [stageFilter, setStageFilter] = useState<DealStage | "all">("all")
+  const [expandedId, setExpandedId] = useState<number | null>(initialDeals[1].id)
+  const [showNewDeal, setShowNewDeal] = useState(false)
+  const [newDeal, setNewDeal] = useState({ property: "", buyer: "", agent: agentOptions[0], value: "" })
+
+  // Derived stats from live state
   const totalValue = deals.reduce((s, d) => s + d.value, 0)
   const closedValue = deals.filter((d) => d.stage === "closed_won").reduce((s, d) => s + d.value, 0)
   const activeDeals = deals.filter((d) => d.stage !== "closed_won" && d.stage !== "closed_lost")
+  const filtered = stageFilter === "all" ? deals : deals.filter((d) => d.stage === stageFilter)
+
+  // --- Actions ---
+
+  const markNextStage = (id: number) => {
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== id) return d
+        const idx = stageOrder.indexOf(d.stage as typeof stageOrder[0])
+        if (idx === -1 || idx >= stageOrder.length - 1) return d
+        const nextStage = stageOrder[idx + 1]
+        const nextUndoneIdx = d.contractStages.findIndex((cs) => !cs.done)
+        const updatedContractStages = d.contractStages.map((cs, i) =>
+          i === nextUndoneIdx ? { ...cs, done: true, date: today } : cs
+        )
+        return {
+          ...d,
+          stage: nextStage,
+          stageProgress: stageProgressMap[nextStage],
+          contractStages: updatedContractStages,
+        }
+      })
+    )
+  }
+
+  const markAsWon = (id: number) => {
+    setDeals((prev) =>
+      prev.map((d) =>
+        d.id === id
+          ? {
+              ...d,
+              stage: "closed_won",
+              stageProgress: 100,
+              contractStages: d.contractStages.map((cs) => ({ ...cs, done: true, date: cs.date ?? today })),
+              milestones: d.milestones.map((m) => ({ ...m, paid: true })),
+            }
+          : d
+      )
+    )
+  }
+
+  const markAsLost = (id: number) => {
+    setDeals((prev) =>
+      prev.map((d) =>
+        d.id === id ? { ...d, stage: "closed_lost", stageProgress: 0 } : d
+      )
+    )
+  }
+
+  const toggleMilestonePaid = (dealId: number, milestoneIdx: number) => {
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== dealId) return d
+        return {
+          ...d,
+          milestones: d.milestones.map((m, i) =>
+            i === milestoneIdx ? { ...m, paid: !m.paid } : m
+          ),
+        }
+      })
+    )
+  }
+
+  const toggleContractStage = (dealId: number, stageIdx: number) => {
+    setDeals((prev) =>
+      prev.map((d) => {
+        if (d.id !== dealId) return d
+        return {
+          ...d,
+          contractStages: d.contractStages.map((cs, i) =>
+            i === stageIdx ? { ...cs, done: !cs.done, date: !cs.done ? today : undefined } : cs
+          ),
+        }
+      })
+    )
+  }
+
+  const handleCreateDeal = () => {
+    if (!newDeal.property || !newDeal.buyer) return
+    const val = parseFloat(newDeal.value.replace(/[^0-9.]/g, "")) || 1000000
+    const initials = newDeal.buyer.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    const deal: Deal = {
+      id: Date.now(),
+      property: newDeal.property,
+      buyer: newDeal.buyer,
+      buyerAvatar: initials,
+      agent: newDeal.agent,
+      value: val,
+      stage: "contract_sent",
+      stageProgress: 10,
+      startDate: "May 28, 2026",
+      closingDate: "Jun 30, 2026",
+      milestones: [
+        { label: "Initial deposit (5%)", amount: fmt(val * 0.05), due: "Jun 5", paid: false },
+        { label: "Second payment (45%)", amount: fmt(val * 0.45), due: "Jun 20", paid: false },
+        { label: "Final balance (50%)", amount: fmt(val * 0.5), due: "Jun 30", paid: false },
+      ],
+      contractStages: [
+        { label: "Contract drafted", done: true, date: today },
+        { label: "Legal review", done: false },
+        { label: "Buyer signature", done: false },
+        { label: "Seller signature", done: false },
+        { label: "Title transfer", done: false },
+      ],
+      notes: "New deal created.",
+    }
+    setDeals((prev) => [deal, ...prev])
+    setNewDeal({ property: "", buyer: "", agent: agentOptions[0], value: "" })
+    setShowNewDeal(false)
+    setExpandedId(deal.id)
+  }
 
   return (
     <div className="space-y-6">
@@ -185,20 +319,80 @@ export default function DealsPage() {
         title="Deals & Closings"
         description="Track every deal from contract to closing."
         actions={
-          <Button className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25">
+          <Button
+            onClick={() => setShowNewDeal(true)}
+            className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25"
+          >
             <Plus className="h-4 w-4" />
             New Deal
           </Button>
         }
       />
 
+      {/* New Deal quick-form */}
+      <AnimatePresence>
+        {showNewDeal && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="glass-card overflow-hidden border-primary/20"
+          >
+            <div className="p-5">
+              <p className="mb-4 font-semibold text-foreground">Create New Deal</p>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <select
+                  value={newDeal.property}
+                  onChange={(e) => setNewDeal((p) => ({ ...p, property: e.target.value }))}
+                  className={surfaceSelectClass}
+                >
+                  <option value="">Select property…</option>
+                  {propertyOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+                <Input
+                  value={newDeal.buyer}
+                  onChange={(e) => setNewDeal((p) => ({ ...p, buyer: e.target.value }))}
+                  placeholder="Buyer name"
+                  className={surfaceInputClass}
+                />
+                <select
+                  value={newDeal.agent}
+                  onChange={(e) => setNewDeal((p) => ({ ...p, agent: e.target.value }))}
+                  className={surfaceSelectClass}
+                >
+                  {agentOptions.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+                <Input
+                  value={newDeal.value}
+                  onChange={(e) => setNewDeal((p) => ({ ...p, value: e.target.value }))}
+                  placeholder="Deal value (e.g. 5000000)"
+                  className={surfaceInputClass}
+                />
+              </div>
+              <div className="mt-3 flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setShowNewDeal(false)} className="border-border/50">
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleCreateDeal}
+                  disabled={!newDeal.property || !newDeal.buyer}
+                  className="bg-primary hover:bg-primary/90"
+                >
+                  Create Deal
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: "Total Pipeline", value: fmt(totalValue), icon: DollarSign, sub: `${deals.length} deals` },
-          { label: "Revenue Closed", value: fmt(closedValue), icon: TrendingUp, sub: "This month", color: "text-emerald-500" },
-          { label: "Active Deals", value: activeDeals.length, icon: ClipboardList, sub: "In progress" },
-          { label: "Avg. Deal Size", value: fmt(totalValue / deals.length), icon: Building2, sub: "Across all deals" },
+          { label: "Total Pipeline",  value: fmt(totalValue),              icon: DollarSign,  sub: `${deals.length} deals` },
+          { label: "Revenue Closed",  value: fmt(closedValue),             icon: TrendingUp,  sub: "This month", color: "text-emerald-500" },
+          { label: "Active Deals",    value: activeDeals.length,           icon: ClipboardList, sub: "In progress" },
+          { label: "Avg. Deal Size",  value: deals.length ? fmt(totalValue / deals.length) : "$0", icon: Building2, sub: "Across all deals" },
         ].map((s, i) => (
           <motion.div
             key={s.label}
@@ -239,9 +433,7 @@ export default function DealsPage() {
               onClick={() => setStageFilter(stage)}
               className={cn(
                 "rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
-                stageFilter === stage
-                  ? cfg.bg + " " + cfg.color
-                  : "border-border/50 text-muted-foreground hover:text-foreground"
+                stageFilter === stage ? cfg.bg + " " + cfg.color : "border-border/50 text-muted-foreground hover:text-foreground"
               )}
             >
               {cfg.label} ({count})
@@ -257,12 +449,14 @@ export default function DealsPage() {
             const cfg = stageConfig[deal.stage]
             const isExpanded = expandedId === deal.id
             const paidMilestones = deal.milestones.filter((m) => m.paid).length
+            const canAdvance = deal.stage !== "closed_won" && deal.stage !== "closed_lost"
 
             return (
               <motion.div
                 key={deal.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97 }}
                 transition={{ delay: i * 0.06 }}
                 className="glass-card overflow-hidden"
               >
@@ -282,23 +476,14 @@ export default function DealsPage() {
                       </Badge>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <User className="h-3.5 w-3.5" />
-                        {deal.buyer}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Building2 className="h-3.5 w-3.5" />
-                        {deal.agent}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        Closes {deal.closingDate}
-                      </span>
+                      <span className="flex items-center gap-1"><User className="h-3.5 w-3.5" />{deal.buyer}</span>
+                      <span className="flex items-center gap-1"><Building2 className="h-3.5 w-3.5" />{deal.agent}</span>
+                      <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />Closes {deal.closingDate}</span>
                     </div>
                     <div className="mt-3 flex items-center gap-3">
                       <div className="h-2 flex-1 rounded-full bg-border/50">
                         <div
-                          className="h-full rounded-full bg-primary transition-all"
+                          className={cn("h-full rounded-full transition-all duration-500", deal.stage === "closed_won" ? "bg-emerald-500" : deal.stage === "closed_lost" ? "bg-red-500" : "bg-primary")}
                           style={{ width: `${deal.stageProgress}%` }}
                         />
                       </div>
@@ -307,9 +492,7 @@ export default function DealsPage() {
                   </div>
                   <div className="flex flex-shrink-0 flex-col items-end gap-2">
                     <p className="text-xl font-bold text-foreground">{fmt(deal.value)}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {paidMilestones}/{deal.milestones.length} payments
-                    </p>
+                    <p className="text-xs text-muted-foreground">{paidMilestones}/{deal.milestones.length} payments</p>
                     <div className="flex items-center gap-1">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -320,8 +503,21 @@ export default function DealsPage() {
                         <DropdownMenuContent align="end" className="glass">
                           <DropdownMenuItem>Edit deal</DropdownMenuItem>
                           <DropdownMenuItem>Upload contract</DropdownMenuItem>
-                          <DropdownMenuItem>Mark as won</DropdownMenuItem>
-                          <DropdownMenuItem className="text-destructive">Mark as lost</DropdownMenuItem>
+                          {canAdvance && (
+                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); markAsWon(deal.id) }}>
+                              <CheckCircle2 className="mr-2 h-4 w-4 text-emerald-500" />
+                              Mark as won
+                            </DropdownMenuItem>
+                          )}
+                          {deal.stage !== "closed_lost" && deal.stage !== "closed_won" && (
+                            <DropdownMenuItem
+                              onClick={(e) => { e.stopPropagation(); markAsLost(deal.id) }}
+                              className="text-destructive"
+                            >
+                              <XCircle className="mr-2 h-4 w-4" />
+                              Mark as lost
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                       {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
@@ -340,39 +536,46 @@ export default function DealsPage() {
                       className="overflow-hidden border-t border-border/50"
                     >
                       <div className="grid gap-5 p-5 sm:grid-cols-3">
-                        {/* Contract stages */}
+                        {/* Contract stages — clickable */}
                         <div>
                           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Contract Stages
                           </p>
                           <div className="space-y-2">
                             {deal.contractStages.map((cs, idx) => (
-                              <div key={idx} className="flex items-center gap-2.5">
+                              <button
+                                key={idx}
+                                onClick={() => toggleContractStage(deal.id, idx)}
+                                className="flex w-full items-center gap-2.5 rounded-lg px-1 py-0.5 hover:bg-secondary/30 transition-colors text-left"
+                              >
                                 {cs.done ? (
                                   <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-500" />
                                 ) : (
                                   <Circle className="h-4 w-4 flex-shrink-0 text-border" />
                                 )}
-                                <span className={cn("text-sm", cs.done ? "text-foreground" : "text-muted-foreground")}>
+                                <span className={cn("text-sm flex-1", cs.done ? "text-foreground" : "text-muted-foreground")}>
                                   {cs.label}
                                 </span>
-                                {cs.date && <span className="ml-auto text-xs text-muted-foreground">{cs.date}</span>}
-                              </div>
+                                {cs.date && (
+                                  <span className="text-xs text-muted-foreground">{cs.date}</span>
+                                )}
+                              </button>
                             ))}
                           </div>
                         </div>
 
-                        {/* Payment milestones */}
+                        {/* Payment milestones — clickable to mark paid */}
                         <div>
                           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                             Payment Milestones
                           </p>
                           <div className="space-y-2">
                             {deal.milestones.map((m, idx) => (
-                              <div
+                              <button
                                 key={idx}
+                                onClick={() => toggleMilestonePaid(deal.id, idx)}
                                 className={cn(
-                                  "rounded-lg border p-2.5",
+                                  "w-full rounded-lg border p-2.5 text-left transition-all hover:brightness-105",
                                   m.paid
                                     ? "border-emerald-500/20 bg-emerald-500/5"
                                     : "border-border/40 bg-secondary/20"
@@ -388,7 +591,7 @@ export default function DealsPage() {
                                 </div>
                                 <p className="mt-0.5 text-sm font-bold text-foreground">{m.amount}</p>
                                 <p className="text-xs text-muted-foreground">Due: {m.due}</p>
-                              </div>
+                              </button>
                             ))}
                           </div>
                         </div>
@@ -402,14 +605,42 @@ export default function DealsPage() {
                             {deal.notes}
                           </p>
                           <div className="space-y-2">
-                            <Button variant="outline" size="sm" className="w-full gap-2 border-border/50">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="w-full gap-2 border-border/50"
+                              onClick={() => {
+                                const input = document.createElement("input")
+                                input.type = "file"
+                                input.accept = ".pdf,.doc,.docx"
+                                input.click()
+                              }}
+                            >
                               <ClipboardList className="h-4 w-4" />
                               Upload contract
                             </Button>
-                            <Button size="sm" className="w-full gap-2 bg-primary hover:bg-primary/90">
-                              <CheckCircle2 className="h-4 w-4" />
-                              Mark next stage
-                            </Button>
+                            {canAdvance && (
+                              <Button
+                                size="sm"
+                                onClick={() => markNextStage(deal.id)}
+                                className="w-full gap-2 bg-primary hover:bg-primary/90"
+                              >
+                                <ArrowRight className="h-4 w-4" />
+                                Mark next stage
+                              </Button>
+                            )}
+                            {deal.stage === "closed_won" && (
+                              <div className="flex items-center justify-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-500">
+                                <CheckCircle2 className="h-4 w-4" />
+                                Deal Closed — Won
+                              </div>
+                            )}
+                            {deal.stage === "closed_lost" && (
+                              <div className="flex items-center justify-center gap-2 rounded-lg bg-red-500/10 p-3 text-sm font-semibold text-red-500">
+                                <XCircle className="h-4 w-4" />
+                                Deal Closed — Lost
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>

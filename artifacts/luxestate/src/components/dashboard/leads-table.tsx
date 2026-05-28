@@ -131,6 +131,34 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
     )
   }
 
+  const archiveLead = (id: number) => {
+    setLeads((current) => current.filter((lead) => lead.id !== id))
+    if (selectedLead === id) setSelectedLead(null)
+  }
+
+  const addMeetingTask = (id: number) => {
+    const today = new Date()
+    const dateStr = today.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    setLeads((current) =>
+      current.map((lead) =>
+        lead.id === id
+          ? {
+              ...lead,
+              timeline: [
+                {
+                  id: `tl-${Date.now()}`,
+                  title: "Meeting scheduled",
+                  time: `${dateStr} — added via CRM`,
+                },
+                ...lead.timeline,
+              ].slice(0, 10),
+            }
+          : lead
+      )
+    )
+    if (selectedLead === id) setPanelTab("timeline")
+  }
+
   const addLeadNote = () => {
     if (!activeLead || !newNote.trim()) return
     setLeads((current) =>
@@ -440,11 +468,16 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                                 View full profile
                               </DropdownMenuItem>
                             </Link>
-                            <DropdownMenuItem>Add meeting task</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => { addMeetingTask(lead.id); setSelectedLead(lead.id) }}>
+                              Add meeting task
+                            </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openWhatsApp(lead)}>
                               Send WhatsApp
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => archiveLead(lead.id)}
+                            >
                               Archive lead
                             </DropdownMenuItem>
                           </DropdownMenuContent>
