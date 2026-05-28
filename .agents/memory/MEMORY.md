@@ -1,0 +1,1 @@
+- [LuxeState migration patterns](luxestate-migration.md) — Next.js→Vite/Wouter porting rules; next-themes works in Vite with attribute="class"

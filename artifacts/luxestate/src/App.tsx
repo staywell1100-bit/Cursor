@@ -1,0 +1,58 @@
+import { Switch, Route, Router as WouterRouter } from "wouter"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { Toaster } from "@/components/ui/toaster"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { ThemeProvider } from "@/components/theme-provider"
+import NotFound from "@/pages/not-found"
+import MarketingPage from "@/pages/marketing"
+import { DashboardLayout } from "@/pages/dashboard/layout"
+import OverviewPage from "@/pages/dashboard/overview"
+import LeadsPage from "@/pages/dashboard/leads"
+import PropertiesPage from "@/pages/dashboard/properties"
+import AnalyticsPage from "@/pages/dashboard/analytics"
+import SettingsPage from "@/pages/dashboard/settings"
+
+const queryClient = new QueryClient()
+
+function DashboardRoutes() {
+  return (
+    <DashboardLayout>
+      <Switch>
+        <Route path="/dashboard" component={OverviewPage} />
+        <Route path="/dashboard/leads" component={LeadsPage} />
+        <Route path="/dashboard/properties" component={PropertiesPage} />
+        <Route path="/dashboard/analytics" component={AnalyticsPage} />
+        <Route path="/dashboard/settings" component={SettingsPage} />
+        <Route component={NotFound} />
+      </Switch>
+    </DashboardLayout>
+  )
+}
+
+function Router() {
+  return (
+    <Switch>
+      <Route path="/" component={MarketingPage} />
+      <Route path="/dashboard" component={DashboardRoutes} />
+      <Route path="/dashboard/:rest*" component={DashboardRoutes} />
+      <Route component={NotFound} />
+    </Switch>
+  )
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  )
+}
+
+export default App

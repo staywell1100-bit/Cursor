@@ -1,45 +1,48 @@
-# [Project name]
+# LuxeState CRM
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A luxury real estate CRM with a marketing landing page and a full dashboard for managing leads, properties, analytics, and settings.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/luxestate run dev` — run the frontend (port 21665, previewPath `/`)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Frontend: React 19 + Vite 7 + Tailwind CSS v4
+- Routing: Wouter (replaces Next.js `next/link` and `usePathname`/`useRouter`)
+- Theming: next-themes (works in Vite; wraps `ThemeProvider` in `src/components/theme-provider.tsx`)
+- Charts: Recharts
+- Animation: Framer Motion
+- UI: Radix UI + shadcn/ui components (`src/components/ui/`)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/luxestate/` — main React + Vite web app
+- `artifacts/luxestate/src/index.css` — luxury theme (oklch colors, glassmorphism, CSS vars)
+- `artifacts/luxestate/src/lib/ui-classes.ts` — shared Tailwind class strings for inputs/selects/buttons
+- `artifacts/luxestate/src/components/dashboard/` — all dashboard components
+- `artifacts/luxestate/src/components/marketing/` — all marketing page components
+- `artifacts/luxestate/src/pages/dashboard/` — dashboard page components + DashboardLayout
+- `artifacts/luxestate/src/pages/marketing.tsx` — marketing landing page
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Pure frontend app — no backend or database (ported from Next.js v0 project)
+- `next/link` → wouter `<Link>`, `usePathname` → `useLocation`, no `useRouter` needed
+- Sidebar active state detection uses exact match for `/dashboard`, prefix match for nested routes
+- Lead data lives in `leads-data.ts` (static seed) + `leads-types.ts` (TypeScript types) — state is lifted into the LeadsPage component
+- `Empty` component from original was removed; replaced with inline empty-state div to avoid importing non-existent UI components
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
-
-## User preferences
-
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Marketing landing page: hero, features, dashboard preview, testimonials, pricing, footer
+- Dashboard: overview (stats, chart, quick actions, property carousel), leads pipeline with WhatsApp integration, property listings with gallery, analytics charts, settings with profile/theme/notifications/WhatsApp
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- `next-themes` requires `attribute="class"` on `ThemeProvider` to apply `.dark` class used by Tailwind v4 CSS vars
+- Wouter `<Link>` renders an `<a>` directly — wrap in a `<div>` if you need a block-level container
+- `surfaceSelectClass` applies border + bg but NOT height — apply `h-8` or `h-9` manually at the call site when needed
