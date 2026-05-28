@@ -18,6 +18,7 @@ import TeamPage from "@/pages/dashboard/team"
 import DealsPage from "@/pages/dashboard/deals"
 import DocumentsPage from "@/pages/dashboard/documents"
 import CalendarPage from "@/pages/dashboard/calendar"
+import LeadIntakePage from "@/pages/dashboard/lead-intake"
 import SettingsPage from "@/pages/dashboard/settings"
 
 const queryClient = new QueryClient()
@@ -28,6 +29,7 @@ function DashboardRoutes() {
       <Switch>
         <Route path="/dashboard" component={OverviewPage} />
         <Route path="/dashboard/leads" component={LeadsPage} />
+        <Route path="/dashboard/lead-intake" component={LeadIntakePage} />
         <Route path="/dashboard/properties" component={PropertiesPage} />
         <Route path="/dashboard/messages" component={MessagesPage} />
         <Route path="/dashboard/analytics" component={AnalyticsPage} />

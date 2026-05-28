@@ -18,6 +18,7 @@ import {
   ClipboardList,
   FolderOpen,
   CalendarDays,
+  GitMerge,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -26,6 +27,7 @@ import { useTheme } from "next-themes"
 const navItems = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/leads", label: "Leads", icon: Users },
+  { href: "/dashboard/lead-intake", label: "Lead Intake", icon: GitMerge },
   { href: "/dashboard/properties", label: "Properties", icon: Building2 },
   { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
