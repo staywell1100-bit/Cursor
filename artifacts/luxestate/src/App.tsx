@@ -8,6 +8,7 @@ import MarketingPage from "@/pages/marketing"
 import { DashboardLayout } from "@/pages/dashboard/layout"
 import OverviewPage from "@/pages/dashboard/overview"
 import LeadsPage from "@/pages/dashboard/leads"
+import LeadProfilePage from "@/pages/dashboard/lead-profile"
 import PropertiesPage from "@/pages/dashboard/properties"
 import MessagesPage from "@/pages/dashboard/messages"
 import AnalyticsPage from "@/pages/dashboard/analytics"
@@ -43,10 +44,19 @@ function DashboardRoutes() {
   )
 }
 
+function LeadProfileRoute({ params }: { params: { id: string } }) {
+  return (
+    <DashboardLayout>
+      <LeadProfilePage params={params} />
+    </DashboardLayout>
+  )
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={MarketingPage} />
+      <Route path="/dashboard/leads/:id" component={LeadProfileRoute} />
       <Route path="/dashboard" component={DashboardRoutes} />
       <Route path="/dashboard/:rest*" component={DashboardRoutes} />
       <Route component={NotFound} />

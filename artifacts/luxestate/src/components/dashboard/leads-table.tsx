@@ -19,7 +19,9 @@ import {
   FileText,
   FileImage,
   File,
+  ExternalLink,
 } from "lucide-react"
+import { Link } from "wouter"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -432,7 +434,12 @@ export function LeadsTable({ leads, setLeads }: LeadsTableProps) {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="glass">
-                            <DropdownMenuItem>View profile</DropdownMenuItem>
+                            <Link href={`/dashboard/leads/${lead.id}`}>
+                              <DropdownMenuItem className="gap-2 cursor-pointer">
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                View full profile
+                              </DropdownMenuItem>
+                            </Link>
                             <DropdownMenuItem>Add meeting task</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => openWhatsApp(lead)}>
                               Send WhatsApp
